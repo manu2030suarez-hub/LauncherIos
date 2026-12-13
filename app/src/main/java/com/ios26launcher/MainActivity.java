@@ -3,6 +3,8 @@ package com.ios26launcher;
 import android.app.*;
 import android.service.notification.StatusBarNotification;
 import android.provider.Settings;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
 import android.os.*;
 import android.content.*;
 import android.content.pm.*;
@@ -195,10 +197,20 @@ public class MainActivity extends Activity {
         card.setOnClickListener(v->{try{if(no.contentIntent!=null)no.contentIntent.send();}catch(Exception ignored){}closeShade();});
       }
     }
-    TextView done=label("Desliza hacia arriba para cerrar",12,false);panel.addView(done,lp(-1,35));
+    TextView lock=label("Bloquear pantalla",14,true);lock.setBackground(glass(0x35ffffff,22));panel.addView(lock,lp(-1,44));lock.setOnClickListener(v->lockDevice());
+    TextView done=label("Toca ⌄ para cerrar",12,false);panel.addView(done,lp(-1,35));
     frame.addView(shadeOverlay,new FrameLayout.LayoutParams(-1,-1));
   }
   void closeShade(){if(shadeOverlay!=null){frame.removeView(shadeOverlay);shadeOverlay=null;}}
+  void lockDevice(){
+    DevicePolicyManager dpm=(DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);
+    ComponentName admin=new ComponentName(this,LauncherAdminReceiver.class);
+    if(dpm.isAdminActive(admin)){dpm.lockNow();return;}
+    Intent intent=new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+    intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin);
+    intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,"Permite que iOS 26 Launcher bloquee la pantalla cuando toques Bloquear pantalla.");
+    startActivity(intent);
+  }
 
   void showHome(){
     page=Math.min(page,pageCount-1);base();
