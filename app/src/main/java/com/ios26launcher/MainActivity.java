@@ -1,32 +1,115 @@
 package com.ios26launcher;
-import android.app.*;import android.os.*;import android.content.*;import android.content.pm.*;import android.graphics.Color;import android.graphics.Typeface;import android.graphics.drawable.*;import android.view.*;import android.widget.*;import android.text.*;import java.text.SimpleDateFormat;import java.util.*;
-public class MainActivity extends Activity{
- LinearLayout root,body;ArrayList<AppInfo> apps=new ArrayList<>(),featured=new ArrayList<>();int page=0,pages=1;float sx,sy;int white=Color.WHITE;
- static class AppInfo{String name,pkg;Drawable icon;AppInfo(String n,String p,Drawable i){name=n;pkg=p;icon=i;}}
- public void onCreate(Bundle b){super.onCreate(b);immersive();load();build();home();}
- void immersive(){getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);getWindow().getDecorView().setSystemUiVisibility(4|2|4096|1024|512|256);}
- @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
- void load(){PackageManager pm=getPackageManager();Intent q=new Intent(Intent.ACTION_MAIN);q.addCategory(Intent.CATEGORY_LAUNCHER);for(ResolveInfo r:pm.queryIntentActivities(q,0)){String p=r.activityInfo.packageName;if(!p.equals(getPackageName()))apps.add(new AppInfo(r.loadLabel(pm).toString(),p,r.loadIcon(pm)));}Collections.sort(apps,(a,b)->a.name.compareToIgnoreCase(b.name));}
- AppInfo find(String p){for(AppInfo a:apps)if(a.pkg.equals(p))return a;return null;}
- AppInfo first(String...ps){for(String p:ps){AppInfo a=find(p);if(a!=null)return a;}return null;}
- void build(){String[] ps={"com.android.settings","com.samsung.android.settings","com.android.chrome","com.sec.android.app.sbrowser","com.whatsapp","com.google.android.youtube","com.google.android.gm","com.android.vending","com.google.android.apps.photos","com.google.android.apps.maps"};for(String p:ps){AppInfo a=find(p);if(a!=null&&!featured.contains(a))featured.add(a);}for(AppInfo a:apps)if(!featured.contains(a))featured.add(a);pages=Math.max(1,(featured.size()+15)/16);}
- GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(r);d.setStroke(1,0x35ffffff);return d;}
- TextView txt(String s,int z,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(white);t.setGravity(17);if(b)t.setTypeface(null,Typeface.BOLD);return t;}
- LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);return l;}LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
- String time(){return new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());}
- void frame(){root=col();root.setPadding(12,12,12,9);root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff283b78,0xff55599b,0xff9675b0,0xffd58eae,0xffe9a9b5}));setContentView(root);swipe(root);}
- void home(){frame();root.addView(txt(new SimpleDateFormat("EEEE, d 'de' MMMM",new Locale("es","UY")).format(new Date()),18,false),lp(-1,38));root.addView(txt(time(),72,false),lp(-1,106));TextView w=txt("☀️  Buen día\nTu espacio personal",19,true);w.setBackground(bg(0x55ffffff,30));LinearLayout.LayoutParams wp=lp(-1,82);wp.setMargins(0,5,0,13);root.addView(w,wp);TextView search=txt("⌕   Buscar",18,false);search.setBackground(bg(0x55ffffff,28));root.addView(search,lp(-1,48));search.setOnClickListener(v->library(""));
- body=col();body.setGravity(17);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));drawPage();
- LinearLayout dock=row();dock.setGravity(17);dock.setPadding(8,7,8,7);dock.setBackground(bg(0x70ffffff,42));String[][] ds={{"com.android.dialer","com.google.android.dialer","com.samsung.android.dialer"},{"com.android.mms","com.google.android.apps.messaging","com.samsung.android.messaging"},{"com.android.chrome","com.sec.android.app.sbrowser"},{"com.android.camera2","com.sec.android.app.camera","com.samsung.android.camera"}};for(String[] g:ds){AppInfo a=first(g);if(a==null){dock.addView(new View(this),new LinearLayout.LayoutParams(0,62,1));continue;}ImageView im=new ImageView(this);im.setImageDrawable(a.icon);im.setScaleType(ImageView.ScaleType.FIT_CENTER);dock.addView(im,new LinearLayout.LayoutParams(0,62,1));im.setOnClickListener(v->launch(a.pkg));}LinearLayout.LayoutParams dp=lp(-1,82);dp.setMargins(0,8,0,2);root.addView(dock,dp);
- TextView dots=txt(dots(),16,true);root.addView(dots,lp(-1,28));dots.setOnClickListener(v->{page=(page+1)%pages;drawPage();((TextView)v).setText(dots());});swipe(body);swipe(dock);}
- String dots(){String s="";for(int i=0;i<pages;i++)s+=i==page?"●  ":"○  ";return s;}
- void drawPage(){if(body==null)return;body.removeAllViews();int end=Math.min(page*16+16,featured.size());for(int k=page*16;k<end;k+=4){LinearLayout r=row();r.setGravity(17);for(int j=k;j<Math.min(k+4,end);j++){AppInfo a=featured.get(j);LinearLayout c=col();c.setGravity(17);ImageView im=new ImageView(this);im.setImageDrawable(a.icon);im.setScaleType(ImageView.ScaleType.FIT_CENTER);c.addView(im,lp(68,68));TextView n=txt(a.name,12,true);n.setMaxLines(1);n.setEllipsize(TextUtils.TruncateAt.END);c.addView(n,lp(-1,25));r.addView(c,new LinearLayout.LayoutParams(0,106,1));c.setOnClickListener(v->launch(a.pkg));swipe(c);}body.addView(r);}}
- void swipe(View v){v.setOnTouchListener((a,e)->{if(e.getAction()==0){sx=e.getX();sy=e.getY();return false;}if(e.getAction()==1){float dx=e.getX()-sx,dy=e.getY()-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.25){if(pages>1){page=(page+(dx<0?1:pages-1))%pages;drawPage();updateDots();}return true;}if(dy>80&&sy<100){control();return true;}}return false;});}
- void updateDots(){if(root.getChildCount()>0){View v=root.getChildAt(root.getChildCount()-1);if(v instanceof TextView)((TextView)v).setText(dots());}}
- void launch(String p){try{Intent i=getPackageManager().getLaunchIntentForPackage(p);if(i!=null)startActivity(i);}catch(Exception e){}}
- void library(String q){frame();LinearLayout h=row();TextView title=txt("Biblioteca de apps",24,true);h.addView(title,new LinearLayout.LayoutParams(0,54,1));TextView close=txt("✕",22,true);h.addView(close,lp(48,54));close.setOnClickListener(v->home());root.addView(h);EditText in=new EditText(this);in.setSingleLine(true);in.setTextColor(white);in.setHintTextColor(0xccffffff);in.setHint("Buscar aplicaciones");in.setBackground(bg(0x44ffffff,25));root.addView(in,lp(-1,48));GridView g=new GridView(this);g.setNumColumns(4);g.setAdapter(new Adapter(apps));root.addView(g,new LinearLayout.LayoutParams(-1,0,1));g.setOnItemClickListener((a,v,p,id)->launch(((AppInfo)a.getItemAtPosition(p)).pkg));in.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int af){}public void onTextChanged(CharSequence s,int st,int b,int c){ArrayList<AppInfo> f=new ArrayList<>();for(AppInfo a:apps)if(a.name.toLowerCase().contains(s.toString().toLowerCase()))f.add(a);g.setAdapter(new Adapter(f));}public void afterTextChanged(Editable e){}});in.setText(q);}
- class Adapter extends BaseAdapter{ArrayList<AppInfo>d;Adapter(ArrayList<AppInfo>x){d=x;}public int getCount(){return d.size();}public Object getItem(int p){return d.get(p);}public long getItemId(int p){return p;}public View getView(int p,View old,android.view.ViewGroup par){AppInfo a=d.get(p);LinearLayout c=col();c.setGravity(17);ImageView im=new ImageView(MainActivity.this);im.setImageDrawable(a.icon);c.addView(im,lp(58,58));c.addView(txt(a.name,11,false),lp(-1,38));return c;}}
- void control(){frame();root.addView(txt("Centro de control",26,true),lp(-1,70));String[][] a={{"✈","Modo avión","⚙","Ajustes"},{"◉","Wi-Fi","ᛒ","Bluetooth"},{"☾","No molestar","▣","Pantalla"}};for(String[] rr:a){LinearLayout r=row();for(int i=0;i<4;i+=2){TextView t=txt(rr[i]+"\n"+rr[i+1],16,true);t.setBackground(bg(0x55ffffff,24));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,100,1);p.setMargins(5,5,5,5);r.addView(t,p);String ac=rr[i+1];t.setOnClickListener(v->action(ac));}root.addView(r);}TextView back=txt("Volver al inicio",17,true);root.addView(back,lp(-1,70));back.setOnClickListener(v->home());}
- void action(String a){try{if(a.equals("Ajustes"))startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));else if(a.equals("Wi-Fi"))startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));else if(a.equals("Bluetooth"))startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));else if(a.equals("Pantalla"))startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS));else startActivity(new Intent(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS));}catch(Exception e){}}
- @Override public void onBackPressed(){home();}
+
+import android.app.*;
+import android.os.*;
+import android.content.*;
+import android.content.pm.*;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import android.text.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public class MainActivity extends Activity {
+  FrameLayout frame;
+  LinearLayout root, grid;
+  ArrayList<AppInfo> apps=new ArrayList<>(), homeApps=new ArrayList<>();
+  int page=0, pageCount=1;
+  float downX,downY;
+  boolean tracking=false;
+  Handler handler=new Handler();
+  TextView clock, date, pageDots;
+  int white=Color.WHITE;
+  static class AppInfo {
+    String name,pkg; Drawable icon;
+    AppInfo(String n,String p,Drawable d){name=n;pkg=p;icon=d;}
+  }
+  Runnable clockTick=new Runnable(){public void run(){
+    if(clock!=null) clock.setText(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()));
+    if(date!=null) date.setText(new SimpleDateFormat("EEEE, d 'de' MMMM",new Locale("es","UY")).format(new Date()));
+    handler.postDelayed(this,15000);
+  }};
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);loadApps();showHome();}
+  void immersive(){getWindow().getDecorView().setSystemUiVisibility(4|2|4096|1024|512|256);}
+  @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
+  int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+  GradientDrawable glass(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x45ffffff);return d;}
+  LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+  LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));}
+  TextView label(String s,float size,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(white);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(true);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+  void loadApps(){
+    PackageManager pm=getPackageManager();Intent q=new Intent(Intent.ACTION_MAIN);q.addCategory(Intent.CATEGORY_LAUNCHER);
+    for(ResolveInfo r:pm.queryIntentActivities(q,0)){String p=r.activityInfo.packageName;if(!p.equals(getPackageName()))apps.add(new AppInfo(r.loadLabel(pm).toString(),p,r.loadIcon(pm)));}
+    Collections.sort(apps,(a,b)->a.name.compareToIgnoreCase(b.name));
+    String[] priority={"com.android.settings","com.samsung.android.settings","com.whatsapp","com.google.android.youtube","com.android.chrome","com.sec.android.app.sbrowser","com.google.android.gm","com.android.vending","com.google.android.apps.photos","com.google.android.apps.maps"};
+    for(String p:priority)for(AppInfo a:apps)if(a.pkg.equals(p)&&!homeApps.contains(a))homeApps.add(a);
+    for(AppInfo a:apps)if(!homeApps.contains(a))homeApps.add(a);
+    pageCount=Math.max(1,(homeApps.size()+15)/16);
+  }
+  void launch(AppInfo a){try{Intent i=getPackageManager().getLaunchIntentForPackage(a.pkg);if(i!=null)startActivity(i);}catch(Exception ignored){}}
+  void base(){
+    immersive();
+    frame=new FrameLayout(this);
+    GradientDrawable wallpaper=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff203c78,0xff5269a5,0xffa17eae,0xffe2a0b7,0xfff3c1bd});
+    frame.setBackground(wallpaper);setContentView(frame);
+    root=column();root.setPadding(dp(15),dp(7),dp(15),dp(8));
+    frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
+    frame.setOnTouchListener((v,e)->{
+      if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getX();downY=e.getY();tracking=true;return true;}
+      if(e.getAction()==MotionEvent.ACTION_UP&&tracking){float dx=e.getX()-downX,dy=e.getY()-downY;tracking=false;
+        if(Math.abs(dx)>dp(55)&&Math.abs(dx)>Math.abs(dy)*1.2){if(pageCount>1){page=(page+(dx<0?1:pageCount-1))%pageCount;renderGrid();refreshDots();}return true;}
+        if(dy>dp(65)&&downY<dp(90)){showControl();return true;}
+        if(dy< -dp(65)){showLibrary();return true;}
+      }return true;
+    });
+  }
+  void showHome(){
+    page=Math.min(page,pageCount-1);base();
+    LinearLayout status=row();status.setGravity(Gravity.CENTER_VERTICAL);
+    TextView statusTime=label(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()),14,true);
+    statusTime.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);status.addView(statusTime,new LinearLayout.LayoutParams(0,dp(26),1));
+    TextView statusIcons=label("●  Wi-Fi  ▰",12,true);status.addView(statusIcons,lp(-2,26));root.addView(status,lp(-1,26));
+    date=label("",17,true);date.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=lp(-1,30);dateP.topMargin=dp(4);root.addView(date,dateP);
+    clock=label("",76,false);clock.setTextSize(76);clock.setGravity(Gravity.CENTER);clock.setSingleLine(true);clock.setIncludeFontPadding(true);
+    LinearLayout.LayoutParams clockP=lp(-1,112);clockP.topMargin=dp(-3);root.addView(clock,clockP);
+    TextView weather=label("☀   Buen día\n      Tu espacio personal",17,true);weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);weather.setPadding(dp(20),0,dp(12),0);weather.setBackground(glass(0x45ffffff,25));
+    LinearLayout.LayoutParams weatherP=lp(-1,76);weatherP.setMargins(dp(2),dp(8),dp(2),dp(12));root.addView(weather,weatherP);
+    LinearLayout search=row();search.setGravity(Gravity.CENTER);search.setBackground(glass(0x38ffffff,25));TextView searchText=label("⌕     Buscar",16,false);search.addView(searchText);LinearLayout.LayoutParams sp=lp(-1,43);sp.setMargins(dp(2),0,dp(2),dp(9));root.addView(search,sp);search.setOnClickListener(v->showLibrary());
+    grid=column();grid.setGravity(Gravity.CENTER);root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));renderGrid();
+    pageDots=label(dots(),14,true);root.addView(pageDots,lp(-1,25));
+    LinearLayout dock=row();dock.setGravity(Gravity.CENTER);dock.setPadding(dp(9),dp(8),dp(9),dp(8));dock.setBackground(glass(0x72ffffff,34));
+    String[][] groups={{"com.android.dialer","com.google.android.dialer","com.samsung.android.dialer"},{"com.android.mms","com.google.android.apps.messaging","com.samsung.android.messaging"},{"com.android.chrome","com.sec.android.app.sbrowser"},{"com.android.camera2","com.sec.android.app.camera","com.samsung.android.camera"}};
+    for(String[] group:groups){AppInfo a=find(group);if(a==null){View blank=new View(this);dock.addView(blank,new LinearLayout.LayoutParams(0,dp(68),1));continue;}ImageView icon=new ImageView(this);icon.setImageDrawable(a.icon);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,dp(68),1);ip.setMargins(dp(3),0,dp(3),0);dock.addView(icon,ip);icon.setOnClickListener(v->launch(a));}
+    LinearLayout.LayoutParams dockP=lp(-1,88);dockP.setMargins(dp(5),dp(2),dp(5),dp(5));root.addView(dock,dockP);
+    handler.removeCallbacks(clockTick);handler.post(clockTick);
+  }
+  AppInfo find(String[] ids){for(String id:ids)for(AppInfo a:apps)if(a.pkg.equals(id))return a;return null;}
+  String dots(){String s="";for(int i=0;i<pageCount;i++)s+=i==page?"●  ":"○  ";return s;}
+  void refreshDots(){if(pageDots!=null)pageDots.setText(dots());}
+  void renderGrid(){
+    if(grid==null)return;grid.removeAllViews();int start=page*16,end=Math.min(start+16,homeApps.size());
+    for(int k=start;k<end;k+=4){LinearLayout line=row();line.setGravity(Gravity.CENTER);for(int j=k;j<Math.min(k+4,end);j++){AppInfo a=homeApps.get(j);LinearLayout cell=column();cell.setGravity(Gravity.CENTER);ImageView im=new ImageView(this);im.setImageDrawable(a.icon);im.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(im,lp(76,76));TextView name=label(a.name,11.5f,false);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);cell.addView(name,lp(-1,23));line.addView(cell,new LinearLayout.LayoutParams(0,dp(105),1));cell.setOnClickListener(v->launch(a));}grid.addView(line,lp(-1,105));}
+  }
+  void showLibrary(){
+    base();TextView title=label("Biblioteca de apps",26,true);root.addView(title,lp(-1,60));
+    EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(white);search.setHintTextColor(0xccffffff);search.setHint("⌕  Buscar");search.setBackground(glass(0x48ffffff,24));root.addView(search,lp(-1,48));
+    GridView list=new GridView(this);list.setNumColumns(4);list.setVerticalSpacing(dp(8));list.setAdapter(new AppAdapter(apps));root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+    list.setOnItemClickListener((p,v,pos,id)->launch((AppInfo)p.getItemAtPosition(pos)));
+    search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){ArrayList<AppInfo> filtered=new ArrayList<>();for(AppInfo a:apps)if(a.name.toLowerCase().contains(s.toString().toLowerCase()))filtered.add(a);list.setAdapter(new AppAdapter(filtered));}public void afterTextChanged(Editable e){}});
+    TextView back=label("●   Volver al inicio",15,true);root.addView(back,lp(-1,52));back.setOnClickListener(v->showHome());
+  }
+  class AppAdapter extends BaseAdapter{ArrayList<AppInfo> data;AppAdapter(ArrayList<AppInfo>d){data=d;}public int getCount(){return data.size();}public Object getItem(int p){return data.get(p);}public long getItemId(int p){return p;}public View getView(int p,View old,android.view.ViewGroup parent){AppInfo a=data.get(p);LinearLayout c=column();c.setGravity(Gravity.CENTER);ImageView im=new ImageView(MainActivity.this);im.setImageDrawable(a.icon);c.addView(im,lp(60,60));TextView t=label(a.name,11,false);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);c.addView(t,lp(-1,36));return c;}}
+  void showControl(){
+    base();root.addView(label("Centro de control",27,true),lp(-1,72));
+    String[][] names={{"✈","Modo avión"},{"◉","Wi-Fi"},{"ᛒ","Bluetooth"},{"☾","No molestar"},{"☼","Brillo"},{"▣","Pantalla"}};
+    for(int i=0;i<names.length;i+=2){LinearLayout line=row();for(int j=i;j<Math.min(i+2,names.length);j++){TextView tile=label(names[j][0]+"\n"+names[j][1],18,true);tile.setBackground(glass(0x65ffffff,25));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(105),1);p.setMargins(dp(5),dp(5),dp(5),dp(5));line.addView(tile,p);String action=names[j][1];tile.setOnClickListener(v->openSetting(action));}root.addView(line,lp(-1,115));}
+    TextView back=label("Volver al inicio",17,true);root.addView(back,lp(-1,65));back.setOnClickListener(v->showHome());
+  }
+  void openSetting(String a){try{String action=android.provider.Settings.ACTION_SETTINGS;if(a.equals("Wi-Fi"))action=android.provider.Settings.ACTION_WIFI_SETTINGS;else if(a.equals("Bluetooth"))action=android.provider.Settings.ACTION_BLUETOOTH_SETTINGS;else if(a.equals("Pantalla")||a.equals("Brillo"))action=android.provider.Settings.ACTION_DISPLAY_SETTINGS;else if(a.equals("Modo avión"))action=android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS;startActivity(new Intent(action));}catch(Exception ignored){}}
+  @Override public void onBackPressed(){showHome();}
+  @Override protected void onDestroy(){handler.removeCallbacks(clockTick);super.onDestroy();}
 }
