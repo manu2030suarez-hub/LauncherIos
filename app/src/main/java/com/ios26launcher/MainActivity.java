@@ -196,7 +196,6 @@ public class MainActivity extends Activity {
       }
     }
     TextView done=label("Desliza hacia arriba para cerrar",12,false);panel.addView(done,lp(-1,35));
-    shadeOverlay.setOnTouchListener(new View.OnTouchListener(){float y;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){y=e.getY();return true;}if(e.getAction()==MotionEvent.ACTION_UP&&y-e.getY()>dp(55)){closeShade();return true;}return true;}});
     frame.addView(shadeOverlay,new FrameLayout.LayoutParams(-1,-1));
   }
   void closeShade(){if(shadeOverlay!=null){frame.removeView(shadeOverlay);shadeOverlay=null;}}
