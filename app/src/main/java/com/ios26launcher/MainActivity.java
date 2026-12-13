@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
   ArrayList<AppInfo> apps=new ArrayList<>(), homeApps=new ArrayList<>();
   int page=0, pageCount=1;
   Handler handler=new Handler();
-  TextView clock, date, pageDots;
+  TextView clock, date, pageDots, statusTime, statusRight;
   int white=Color.WHITE;
 
   static class AppInfo {
@@ -29,7 +29,9 @@ public class MainActivity extends Activity {
   }
 
   Runnable clockTick=new Runnable(){public void run(){
-    if(clock!=null) clock.setText(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()));
+    String now=new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
+    if(clock!=null) clock.setText(now);
+    if(statusTime!=null) statusTime.setText(now);
     if(date!=null) date.setText(new SimpleDateFormat("EEEE, d 'de' MMMM",new Locale("es","UY")).format(new Date()));
     handler.postDelayed(this,15000);
   }};
@@ -60,13 +62,20 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     getWindow().setStatusBarColor(Color.TRANSPARENT);
     getWindow().setNavigationBarColor(Color.TRANSPARENT);
+    if(Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams a=getWindow().getAttributes();a.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(a);}
     loadApps();showHome();
   }
 
   void systemBars(){
-    // Keep Android's real status bar visible so a swipe from the top opens notifications.
+    // Full-screen immersive launcher: Android status/navigation bars stay hidden.
+    // A swipe from the top edge temporarily reveals system UI; swipe again for notifications.
     getWindow().getDecorView().setSystemUiVisibility(
-      View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+      View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+      View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+      View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+      View.SYSTEM_UI_FLAG_FULLSCREEN |
+      View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     );
   }
 
@@ -113,9 +122,25 @@ public class MainActivity extends Activity {
       new int[]{0xff203c78,0xff5269a5,0xffa17eae,0xffe2a0b7,0xfff3c1bd});
     frame.setBackground(wallpaper);setContentView(frame);
     root=column();
-    // Draw behind the transparent status bar while preserving its real touch area.
-    root.setPadding(dp(15),statusBarHeight()+dp(3),dp(15),dp(5));
+    // The custom iOS-style status strip replaces Android's visible status bar.
+    root.setPadding(dp(15),0,dp(15),0);
     frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
+    addIosStatusBar();
+  }
+
+
+  void addIosStatusBar(){
+    FrameLayout bar=new FrameLayout(this);
+    bar.setPadding(dp(8),0,dp(8),0);
+    statusTime=label(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()),14,true);
+    statusTime.setGravity(Gravity.CENTER);
+    FrameLayout.LayoutParams left=new FrameLayout.LayoutParams(dp(58),dp(29),Gravity.LEFT|Gravity.CENTER_VERTICAL);
+    bar.addView(statusTime,left);
+    statusRight=label("▮▮▮   Wi-Fi   ▰",12,true);
+    statusRight.setGravity(Gravity.CENTER);
+    FrameLayout.LayoutParams right=new FrameLayout.LayoutParams(dp(112),dp(29),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+    bar.addView(statusRight,right);
+    root.addView(bar,lp(-1,30));
   }
 
   void showHome(){
