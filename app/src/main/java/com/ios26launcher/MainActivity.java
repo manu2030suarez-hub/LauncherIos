@@ -147,6 +147,60 @@ public class MainActivity extends Activity {
     root.addView(bar,lp(-1,30));
   }
 
+
+  FrameLayout shadeOverlay;
+
+  void showNotificationShade(){
+    if(shadeOverlay!=null)return;
+    shadeOverlay=new FrameLayout(this);
+    shadeOverlay.setBackgroundColor(0xee171923);
+    LinearLayout panel=column();panel.setPadding(dp(20),dp(26),dp(20),dp(20));
+    shadeOverlay.addView(panel,new FrameLayout.LayoutParams(-1,-1));
+    LinearLayout top=row();
+    TextView heading=label("Notificaciones",25,true);
+    heading.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+    top.addView(heading,new LinearLayout.LayoutParams(0,dp(54),1));
+    TextView close=label("⌄",30,true);top.addView(close,lp(42,54));
+    close.setOnClickListener(v->closeShade());panel.addView(top,lp(-1,54));
+    TextView day=label(new SimpleDateFormat("EEEE, d 'de' MMMM",new Locale("es","UY")).format(new Date()),14,false);
+    day.setGravity(Gravity.LEFT|Gravity.CENTER);panel.addView(day,lp(-1,28));
+    LinearLayout actions=row();actions.setPadding(0,dp(12),0,dp(12));
+    TextView settings=label("⚙  Permiso de notificaciones",13,true);
+    settings.setBackground(glass(0x35ffffff,22));actions.addView(settings,new LinearLayout.LayoutParams(0,dp(42),1));
+    settings.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception ignored){}});
+    TextView clear=label("Borrar",14,true);clear.setBackground(glass(0x35ffffff,22));
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(42),1);cp.setMargins(dp(8),0,0,0);actions.addView(clear,cp);
+    clear.setOnClickListener(v->{if(NotificationAccess.instance!=null){for(StatusBarNotification n:NotificationAccess.instance.getActiveNotifications())NotificationAccess.instance.cancelNotification(n.getKey());}closeShade();});
+    panel.addView(actions,lp(-1,58));
+    ScrollView scroll=new ScrollView(this);LinearLayout cards=column();cards.setPadding(0,dp(4),0,dp(8));scroll.addView(cards);
+    panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    if(NotificationAccess.instance==null){
+      TextView info=label("Para ver tus notificaciones reales, activa el acceso de notificaciones para iOS 26 Launcher.",15,false);
+      info.setPadding(dp(12),dp(18),dp(12),dp(18));info.setBackground(glass(0x35ffffff,20));cards.addView(info,lp(-1,-2));
+      TextView grant=label("Activar permiso",15,true);grant.setBackground(glass(0x55ffffff,22));cards.addView(grant,lp(-1,54));
+      grant.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception ignored){}});
+    } else {
+      StatusBarNotification[] ns=NotificationAccess.instance.getActiveNotifications();
+      if(ns==null||ns.length==0){TextView empty=label("No hay notificaciones",17,false);cards.addView(empty,lp(-1,80));}
+      else for(StatusBarNotification n:ns){
+        Notification no=n.getNotification();CharSequence title=no.extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence body=no.extras.getCharSequence(Notification.EXTRA_TEXT);String app=n.getPackageName();
+        try{app=(String)getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app,0));}catch(Exception ignored){}
+        LinearLayout card=column();card.setPadding(dp(14),dp(10),dp(14),dp(10));card.setBackground(glass(0x38ffffff,19));
+        TextView source=label(app,11,true);source.setGravity(Gravity.LEFT|Gravity.CENTER);
+        TextView t=label(title==null?app:title.toString(),15,true);t.setGravity(Gravity.LEFT|Gravity.CENTER);
+        TextView msg=label(body==null?"":body.toString(),13,false);msg.setGravity(Gravity.LEFT|Gravity.TOP);msg.setMaxLines(4);
+        card.addView(source,lp(-1,20));card.addView(t,lp(-1,24));card.addView(msg,lp(-1,-2));
+        LinearLayout.LayoutParams cardP=lp(-1,-2);cardP.bottomMargin=dp(9);cards.addView(card,cardP);
+        card.setOnClickListener(v->{try{if(no.contentIntent!=null)no.contentIntent.send();}catch(Exception ignored){}closeShade();});
+      }
+    }
+    TextView done=label("Desliza hacia arriba para cerrar",12,false);panel.addView(done,lp(-1,35));
+    shadeOverlay.setOnTouchListener(new View.OnTouchListener(){float y;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){y=e.getY();return true;}if(e.getAction()==MotionEvent.ACTION_UP&&y-e.getY()>dp(55)){closeShade();return true;}return true;}});
+    frame.addView(shadeOverlay,new FrameLayout.LayoutParams(-1,-1));
+  }
+  void closeShade(){if(shadeOverlay!=null){frame.removeView(shadeOverlay);shadeOverlay=null;}}
+
   void showHome(){
     page=Math.min(page,pageCount-1);base();
 
@@ -309,6 +363,6 @@ public class MainActivity extends Activity {
     }catch(Exception ignored){}
   }
 
-  @Override public void onBackPressed(){showHome();}
+  @Override public void onBackPressed(){if(shadeOverlay!=null){closeShade();return;}showHome();}
   @Override protected void onDestroy(){handler.removeCallbacks(clockTick);super.onDestroy();}
 }
