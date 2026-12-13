@@ -32,6 +32,19 @@ public class MainActivity extends Activity {
     if(date!=null) date.setText(new SimpleDateFormat("EEEE, d 'de' MMMM",new Locale("es","UY")).format(new Date()));
     handler.postDelayed(this,15000);
   }};
+  class GestureFrame extends FrameLayout {
+    float startX,startY; boolean horizontal=false;
+    GestureFrame(Context c){super(c);}
+    @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
+      if(e.getAction()==MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();horizontal=false;return false;}
+      if(e.getAction()==MotionEvent.ACTION_MOVE){float dx=e.getX()-startX,dy=e.getY()-startY;if(Math.abs(dx)>dp(42)&&Math.abs(dx)>Math.abs(dy)*1.25f){horizontal=true;return true;}}
+      return false;
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+      if(e.getAction()==MotionEvent.ACTION_UP&&horizontal){float dx=e.getX()-startX;if(pageCount>1){page=(page+(dx<0?1:pageCount-1))%pageCount;renderGrid();refreshDots();}horizontal=false;return true;}
+      return true;
+    }
+  }
   @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);loadApps();showHome();}
   void immersive(){getWindow().getDecorView().setSystemUiVisibility(4|2|4096|1024|512|256);}
   @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
@@ -53,19 +66,12 @@ public class MainActivity extends Activity {
   void launch(AppInfo a){try{Intent i=getPackageManager().getLaunchIntentForPackage(a.pkg);if(i!=null)startActivity(i);}catch(Exception ignored){}}
   void base(){
     immersive();
-    frame=new FrameLayout(this);
+    frame=new GestureFrame(this);
     GradientDrawable wallpaper=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff203c78,0xff5269a5,0xffa17eae,0xffe2a0b7,0xfff3c1bd});
     frame.setBackground(wallpaper);setContentView(frame);
     root=column();root.setPadding(dp(15),dp(7),dp(15),dp(8));
     frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
-    frame.setOnTouchListener((v,e)->{
-      if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getX();downY=e.getY();tracking=true;return true;}
-      if(e.getAction()==MotionEvent.ACTION_UP&&tracking){float dx=e.getX()-downX,dy=e.getY()-downY;tracking=false;
-        if(Math.abs(dx)>dp(55)&&Math.abs(dx)>Math.abs(dy)*1.2){if(pageCount>1){page=(page+(dx<0?1:pageCount-1))%pageCount;renderGrid();refreshDots();}return true;}
-        if(dy>dp(65)&&downY<dp(90)){showControl();return true;}
-        if(dy< -dp(65)){showLibrary();return true;}
-      }return true;
-    });
+
   }
   void showHome(){
     page=Math.min(page,pageCount-1);base();
