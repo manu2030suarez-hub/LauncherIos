@@ -1,6 +1,8 @@
 package com.ios26launcher;
 
 import android.app.*;
+import android.service.notification.StatusBarNotification;
+import android.provider.Settings;
 import android.os.*;
 import android.content.*;
 import android.content.pm.*;
@@ -37,24 +39,26 @@ public class MainActivity extends Activity {
   }};
 
   class GestureFrame extends FrameLayout {
-    float startX,startY; boolean horizontal=false;
+    float startX,startY; boolean horizontal=false, vertical=false;
     GestureFrame(Context c){super(c);}
     @Override public boolean onInterceptTouchEvent(MotionEvent e){
-      if(e.getAction()==MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();horizontal=false;return false;}
+      if(e.getAction()==MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();horizontal=false;vertical=false;return false;}
       if(e.getAction()==MotionEvent.ACTION_MOVE){
         float dx=e.getX()-startX,dy=e.getY()-startY;
+        if(startY<dp(72)&&dy>dp(42)&&dy>Math.abs(dx)*1.2f){vertical=true;return true;}
         if(Math.abs(dx)>dp(38)&&Math.abs(dx)>Math.abs(dy)*1.25f){horizontal=true;return true;}
       }
       return false;
     }
     @Override public boolean onTouchEvent(MotionEvent e){
+      if(e.getAction()==MotionEvent.ACTION_UP&&vertical){showNotificationShade();vertical=false;return true;}
       if(e.getAction()==MotionEvent.ACTION_UP&&horizontal){
         float dx=e.getX()-startX;
         if(pageCount>1){page=(page+(dx<0?1:pageCount-1))%pageCount;renderGrid();refreshDots();}
         horizontal=false;return true;
       }
-      if(e.getAction()==MotionEvent.ACTION_CANCEL)horizontal=false;
-      return horizontal;
+      if(e.getAction()==MotionEvent.ACTION_CANCEL){horizontal=false;vertical=false;}
+      return horizontal||vertical;
     }
   }
 
